@@ -42,3 +42,6 @@ test_sweep.py
 calibrate_stitch.py
 
 .DS_Store
+
+# Local project media: videos, deck, photos, logs (large or private)
+media/

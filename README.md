@@ -128,6 +128,8 @@ Run the tests with `.venv/bin/python -m pytest tests/ -q`.
 
 ## Credits
 
+Team: [Zigao Wang](https://github.com/ZigaoWang) and [Shunkai Xu](https://github.com/ShunkaiXu).
+
 Hardware: HKU AI Workshop YOLO Camera Tracker kit. Models: Ultralytics YOLO11 and YOLOE, OpenAI CLIP through open_clip, Google MediaPipe Face Landmarker. Parts of the code were written with Claude (Anthropic).
 
 Licensed under [AGPL-3.0](LICENSE), matching Ultralytics YOLO.

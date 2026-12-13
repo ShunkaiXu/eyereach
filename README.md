@@ -8,7 +8,9 @@ The patient moves through the objects in their room with a small lip movement an
 
 Built at the HKU AI Workshop (YOLO Camera Tracker), Shanghai, December 2026.
 
-![EyeReach set up beside the patient: gimbal camera, laptop with the patient screen, objects on the table](docs/hardware.jpg)
+**[Watch the demo on YouTube (1 min)](https://youtu.be/SHpLcrWE-9Y)**
+
+[![EyeReach demo video: the gimbal camera beside the patient, laptop with the patient screen](docs/hardware.jpg)](https://youtu.be/SHpLcrWE-9Y)
 
 ## The problem
 

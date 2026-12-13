@@ -1,5 +1,7 @@
 # EyeReach
 
+![EyeReach room map: a 360° panorama from the gimbal camera with the objects it found](docs/room_map.jpg)
+
 A pan-tilt camera that points at objects for people with late-stage ALS.
 
 The patient moves through the objects in their room with a small lip movement and selects one by raising their eyebrows. The camera turns to the object and holds on it, the request is spoken aloud and logged, and anyone who comes in can see which object is meant.
@@ -41,8 +43,7 @@ Raspberry Pi 5                                  Laptop (all AI runs locally)
 
 1. **Room map.** The gimbal takes 36 photos (3 tilt rows by 12 pan steps) and stitches a 360° panorama. Each panorama pixel corresponds to a pan and tilt angle, so every object found has a stored direction.
 
-   ![360° room map stitched from 36 gimbal photos](docs/room_panorama.jpg)
-   *The room map from one scan: 36 photos stitched with SIFT matching, bundle adjustment and multi-band blending (median alignment error 0.13°). Left edge and right edge are both directly behind the camera.*
+   The map at the top of this page is one such scan: our YOLO model found the glasses, tissues, water bottle and headphones, and CLIP recognised the doll as a personal item. Median alignment error 0.13°.
 
 2. **Recognition.** Our YOLO model detects objects at about 10 frames per second. CLIP checks each detection against the object name and common look-alikes, and drops confident mistakes. Personal items are matched by CLIP image embeddings.
 3. **Pointing.** The gimbal turns to the stored direction, then a proportional centring loop, as in the workshop tracker, keeps the object in the middle of the view.

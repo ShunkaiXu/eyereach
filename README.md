@@ -6,7 +6,7 @@ A pan-tilt camera that points at objects for people with late-stage ALS.
 
 The patient moves through the objects in their room with a small lip movement and selects one by raising their eyebrows. The camera turns to the object and holds on it, the request is spoken aloud and logged, and anyone who comes in can see which object is meant.
 
-Built at the HKU AI Workshop (YOLO Camera Tracker), Shanghai, December 2026.
+Built in one day at the HKU AI Workshop (YOLO Camera Tracker), Shanghai, December 2026, where it won first place.
 
 **[Watch the demo on YouTube (1 min)](https://youtu.be/SHpLcrWE-9Y)**
 
@@ -76,7 +76,7 @@ The held-out photos come from the same session as the training photos, so 97% is
 | Video from the Pi | 13 fps |
 | Network round trip on a 5 GHz link | about 10 ms |
 | Recognition per frame, YOLO and CLIP check | about 24 ms |
-| Panorama alignment error | 0.1° |
+| Panorama alignment error, median over five scans | 0.10 to 0.13° |
 
 **Limitation.** On a 2.4 GHz link the video lagged by 1.5 to 2 s and pointing became unusable. A hospital deployment needs a dedicated link, or all processing on one bedside device.
 

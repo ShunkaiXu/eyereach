@@ -43,7 +43,7 @@ Raspberry Pi 5                                  Laptop (all AI runs locally)
 
 1. **Room map.** The gimbal takes 36 photos (3 tilt rows by 12 pan steps) and stitches a 360° panorama. Each panorama pixel corresponds to a pan and tilt angle, so every object found has a stored direction.
 
-   The map at the top of this page is one such scan: our YOLO model found the glasses, tissues, water bottle and headphones, and CLIP recognised the doll as a personal item. Median alignment error 0.13°.
+   The map at the top of this page is one such scan (median alignment error 0.13°). On this panorama our YOLO model detects the glasses, water bottle and headphones; the tissues and the doll, a CLIP personal item, are marked by hand for illustration.
 
 2. **Recognition.** Our YOLO model detects objects at about 10 frames per second. CLIP checks each detection against the object name and common look-alikes, and drops confident mistakes. Personal items are matched by CLIP image embeddings.
 3. **Pointing.** The gimbal turns to the stored direction, then a proportional centring loop, as in the workshop tracker, keeps the object in the middle of the view.

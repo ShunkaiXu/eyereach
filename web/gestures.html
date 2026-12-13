@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>EyeReach gesture test</title>
+<link rel="stylesheet" href="/static/ui.css">
+<style>
+  .wrap { display: grid; grid-template-columns: 1fr 360px; gap: 32px; padding: 32px; height: 100vh; }
+  h1 { margin: 0 0 6px; font-size: 40px; letter-spacing: -0.02em; }
+  .lead { color: var(--muted); font-size: 18px; margin: 0 0 26px; max-width: 760px; line-height: 1.45; }
+  .g { display: grid; grid-template-columns: 220px 1fr 64px; align-items: center; gap: 18px; padding: 14px 18px;
+    border-radius: 14px; border: 1px solid transparent; }
+  .g.cur { border-color: var(--line); background: var(--panel); }
+  .g .n { font-size: 22px; font-weight: 600; }
+  .g .n small { display: block; font-size: 13px; color: var(--muted); font-weight: 500; margin-top: 2px; }
+  .bar { position: relative; height: 22px; border-radius: 11px; background: var(--panel-2); overflow: hidden; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 11px; background: var(--muted);
+    transition: width .08s linear; }
+  .bar.hot i { background: var(--look); }
+  .bar .peak { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--text); opacity: .7; }
+  .v { font-size: 20px; text-align: right; color: var(--muted); }
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .self { border-radius: 16px; overflow: hidden; background: var(--panel); aspect-ratio: 4 / 3; }
+  .self img { width: 100%; height: 100%; object-fit: cover; }
+  .tip { color: var(--muted); font-size: 16px; line-height: 1.5; }
+  .tip b { color: var(--text); }
+  .best { font-size: 22px; font-weight: 700; color: var(--look); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Which gesture works best?</h1>
+    <p class="lead">Relax your face for a few seconds, then try each gesture a few times. The white line keeps your
+      strongest try. Pick the one that goes highest with the least effort. Bars are measured from your resting face.</p>
+    <div id="list"></div>
+  </div>
+  <div class="side">
+    <div class="self"><img id="faceImg" alt=""></div>
+    <div class="tip">Best so far: <span class="best" id="best">-</span></div>
+    <div class="tip">To use it, set it in <b>patient.yaml</b>:<br><code id="yaml">next: {gesture: mouth_open, threshold: 0.3}</code><br>
+      Use about half of its highest value as the threshold.</div>
+    <button class="btn" id="reset">Reset peaks</button>
+  </div>
+</div>
+<script src="/static/common.js"></script>
+<script>
+const NAMES = { mouth_open: ["Open mouth", "jaw down"], smile: ["Smile", "both corners up"],
+  brow_raise: ["Raise eyebrows", "inner brows up"], mouth_pucker: ["Pucker", "kiss"], eye_squeeze: ["Squeeze eyes", "squint"],
+  mouth_left: ["Mouth left", "lips to your left"], mouth_right: ["Mouth right", "lips to your right"] };
+const peak = {};
+let current = null;
+document.getElementById("list").innerHTML = Object.entries(NAMES).map(([k, [n, s]]) => `
+  <div class="g" id="g-${k}"><div class="n">${n}<small>${s}</small></div>
+  <div class="bar" id="b-${k}"><i></i><span class="peak"></span></div><div class="v" id="v-${k}">0.00</div></div>`).join("");
+ER.on("patient", (p) => { current = p.next_gesture; document.getElementById(`g-${current}`)?.classList.add("cur"); });
+ER.on("face", (f) => {
+  if (!f.all) return;
+  let best = null;
+  for (const [k, v] of Object.entries(f.all)) {
+    if (!NAMES[k]) continue;
+    peak[k] = Math.max(peak[k] || 0, v);
+    const bar = document.getElementById(`b-${k}`);
+    bar.querySelector("i").style.width = `${Math.min(100, v * 100)}%`;
+    bar.querySelector(".peak").style.left = `${Math.min(99, peak[k] * 100)}%`;
+    bar.classList.toggle("hot", v > 0.3);
+    document.getElementById(`v-${k}`).textContent = v.toFixed(2);
+    if (!best || peak[k] > peak[best]) best = k;
+  }
+  if (best && peak[best] > 0.15) {
+    document.getElementById("best").textContent = NAMES[best][0];
+    document.getElementById("yaml").textContent =
+      `next: {gesture: ${best}, threshold: ${Math.max(0.15, Math.round(peak[best] * 50) / 100)}, hold_s: 0.4}`;
+  }
+});
+document.getElementById("reset").onclick = () => Object.keys(peak).forEach((k) => (peak[k] = 0));
+document.getElementById("faceImg").src = "/face.mjpg";
+ER.connect();
+</script>
+</body>
+</html>

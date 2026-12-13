@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EyeReach · Caregiver</title>
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/setup.css">
+</head>
+<body class="setup">
+<div class="page">
+  <header class="top">
+    <div class="brand"><span class="mark"><i></i></span>EyeReach</div>
+    <div class="seg" role="tablist" aria-label="Mode">
+      <button role="tab" data-mode="setup" id="segSetup">Set up</button>
+      <button role="tab" data-mode="live" id="segLive">Live view</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="lights" id="lights"></div>
+    <div class="menu-wrap" id="menuWrap" hidden>
+      <button class="btn sm ghost iconly" id="menuBtn" aria-label="More actions" aria-haspopup="true" aria-expanded="false"></button>
+      <div class="menu" id="menu" hidden>
+        <button id="mRecheck"></button>
+        <button id="mClear"></button>
+        <button id="mScan"></button>
+      </div>
+    </div>
+    <a class="btn sm ghost" href="/train">Train our model</a>
+    <a class="btn sm" href="/" target="_blank" rel="noopener"><span>Patient screen</span><span id="extIc"></span></a>
+  </header>
+
+  <main class="main">
+    <!-- ============ SET UP: one step at a time ============ -->
+    <section class="mode-setup" id="modeSetup" hidden>
+      <nav class="stepper" id="stepper" aria-label="Steps"></nav>
+      <div class="card wiz">
+        <div class="wiz-head">
+          <div class="step-kicker" id="stepKicker">Step 1 of 5</div>
+          <h1 id="stepTitle"></h1>
+          <p id="stepLead"></p>
+        </div>
+
+        <div class="wiz-body">
+          <!-- 1 scan -->
+          <div class="pane" data-pane="1">
+            <div class="mount fill" data-slot="room-1"></div>
+            <div class="scanline">
+              <div class="scanstate" id="scanState"></div>
+              <div class="progress" id="progress" hidden><i id="bar"></i></div>
+            </div>
+          </div>
+
+          <!-- 2 check what was found -->
+          <div class="pane" data-pane="2" hidden>
+            <div class="mount" data-slot="room-2"></div>
+            <div class="cols3">
+              <div class="col">
+                <div class="col-title">Is this right?</div>
+                <div id="suggestList"></div>
+              </div>
+              <div class="col">
+                <div class="col-title">Named things</div>
+                <div id="fixedList"></div>
+              </div>
+              <div class="col">
+                <div class="col-title">Usual spots</div>
+                <div id="spotList"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 personal items -->
+          <div class="pane" data-pane="3" hidden>
+            <div class="cols2">
+              <div class="mount fill" data-slot="cam-3"></div>
+              <div class="side3">
+                <div class="form">
+                  <div class="formgrid">
+                    <label>Name<input id="pName" placeholder="Grandpa's mug" maxlength="40"></label>
+                    <label>What is it?<select id="pBase"></select></label>
+                  </div>
+                  <div class="photo-head"><b>Photos</b><span id="photoCount"></span></div>
+                  <div class="photos" id="photos"></div>
+                  <div class="guide-text">Turn the object a little between photos (front, side, back).</div>
+                  <div class="formrow">
+                    <button class="btn grow" id="takeBtn"></button>
+                    <label class="btn file"><span id="upIc"></span>Upload<input type="file" id="upload" accept="image/*" multiple hidden></label>
+                  </div>
+                  <button class="btn primary" id="saveItem" disabled>Save item</button>
+                </div>
+                <div class="taught">
+                  <div class="col-title">Already taught</div>
+                  <div id="personalList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 phrases -->
+          <div class="pane narrow" data-pane="4" hidden>
+            <div class="formrow">
+              <input id="phraseIn" placeholder="e.g. Please call my daughter" maxlength="120" aria-label="New phrase">
+              <button class="btn" id="phraseAdd"></button>
+            </div>
+            <div class="col-title">Their own phrases</div>
+            <div id="ownPhrases"></div>
+            <div class="col-title">Always there</div>
+            <div id="basePhrases" class="muted-list"></div>
+          </div>
+
+          <!-- 5 test gestures -->
+          <div class="pane" data-pane="5" hidden>
+            <div class="cols2 test">
+              <div class="testleft">
+                <div class="self"><img id="faceImg" alt=""><span class="self-state" id="faceState">Looking for a face…</span></div>
+                <div class="self-text" id="selfText">Ask the patient to relax for a moment, then try each gesture.</div>
+              </div>
+              <div class="testright">
+                <div class="meters" id="meters"></div>
+                <div class="try">
+                  <div class="try-head"><b>Try it</b><span>Moves and chooses like the patient screen (which reacts too).</span></div>
+                  <div class="try-row" id="tryRow"></div>
+                  <div class="try-out" id="tryOut">Nothing chosen yet</div>
+                </div>
+                <a class="link" href="/gestures" target="_blank" rel="noopener">Compare every gesture</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wiz-foot">
+          <button class="btn ghost" id="prevStep">Back</button>
+          <div class="spacer"></div>
+          <button class="link" id="secondaryBtn" hidden></button>
+          <button class="btn primary" id="primaryBtn"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LIVE VIEW: what the caregiver (and the judges) watch ============ -->
+    <section class="mode-live" id="modeLive" hidden>
+      <div class="mount lv-cam" data-slot="cam-live"></div>
+      <div class="card pipe lv-pipe" id="pipe">
+        <div class="pipe-head">
+          <div class="pipe-title">How EyeReach sees</div>
+          <div class="spacer"></div>
+          <div class="legend">
+            <span><i class="sw yolo"></i>Found by YOLO (✓ = CLIP agrees)</span>
+            <span><i class="sw pers"></i>Personal item</span>
+          </div>
+        </div>
+        <div class="pipe-steps">
+          <div class="ps"><div class="ps-n yolo">1</div><div class="ps-b"><b>YOLO finds objects</b><div class="ps-main" id="pYolo">Starting…</div><div class="ps-sub" id="pYoloSub"></div></div></div>
+          <div class="ps-arrow" id="arr1"></div>
+          <div class="ps"><div class="ps-n clip">2</div><div class="ps-b"><b>CLIP double-checks</b><div class="ps-main" id="pClip">–</div><div class="ps-sub" id="pClipSub"></div></div></div>
+          <div class="ps-arrow" id="arr2"></div>
+          <div class="ps"><div class="ps-n pers">3</div><div class="ps-b"><b>CLIP finds personal items</b><div class="ps-main" id="pPers">–</div><div class="ps-sub" id="pPersSub"></div></div></div>
+        </div>
+      </div>
+      <div class="card log lv-log">
+        <div class="log-head"><b>Requests &amp; alerts</b><span class="count" id="logCount"></span></div>
+        <div class="log-list" id="logList"></div>
+      </div>
+      <div class="mount lv-room" data-slot="room-live"></div>
+    </section>
+  </main>
+</div>
+
+<!-- shared parts, moved into the right place for each mode / step -->
+<div hidden>
+  <div class="card cam" id="camCard">
+    <div class="cam-head"><div class="looking">Camera looking <b id="lookWords">ahead</b></div><div class="spacer"></div><div class="cam-legend" id="camLegend"></div></div>
+    <div class="cam-view" id="camView">
+      <img id="live" alt="Room camera">
+      <div class="boxes" id="boxes"></div>
+      <div class="props" id="props" hidden></div>
+      <div class="drawbox" id="drawBox" hidden></div>
+      <div class="cam-empty" id="liveEmpty" hidden></div>
+      <div class="cap-hint" id="capHint" hidden></div>
+    </div>
+  </div>
+  <div class="card roomcard" id="roomCard">
+    <div class="roomhead"><div class="rh-title">Room picture</div><div class="hint" id="panoHint"></div></div>
+    <div class="panobox" id="panobox">
+      <div class="ruler" id="ruler"></div>
+      <div class="pano" id="pano">
+        <img id="panoImg" alt="" hidden>
+        <div class="blank" id="panoBlank">No room picture yet.</div>
+        <div class="guide" id="guide"><b id="guideText"></b></div>
+        <div class="view" id="view"></div>
+        <div id="pins"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- name something on the room picture -->
+<div class="modal" id="nameModal" hidden>
+  <div class="mcard" role="dialog" aria-labelledby="nameTitle">
+    <div class="mtitle" id="nameTitle">What is this?</div>
+    <div class="small" id="nameWhere"></div>
+    <div class="chip-group"><div class="cg-title">Stays in place</div><div class="chips" id="fixedChips"></div></div>
+    <div class="chip-group"><div class="cg-title">Usual spot (checked first)</div><div class="chips" id="spotChips"></div></div>
+    <input id="nameIn" placeholder="Or type a name" maxlength="40">
+    <div class="formrow end">
+      <button class="btn ghost" id="nameCancel">Cancel</button>
+      <button class="btn primary" id="nameSave">Save</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/static/common.js"></script>
+<script src="/static/setup.js"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+/* EyeReach: shared look. Calm, high contrast, large type, one warm accent for "what's in focus / where the camera looks".
+   Dark tokens by default (patient screen, gesture test). The caregiver page switches to light tokens (setup.css). */
+:root {
+  --bg: #0f1112;
+  --panel: #171a1c;
+  --panel-2: #1f2326;
+  --panel-3: #272c30;
+  --line: #2b3034;
+  --line-2: #363c41;
+  --text: #f5f2ec;
+  --muted: #9aa0a6;
+  --faint: #60676d;
+  --look: #ffb43c;        /* the one accent: current highlight / where the camera looks */
+  --look-soft: rgba(255, 180, 60, .16);
+  --look-ink: #1d1404;
+  --moving: #7fd6a8;      /* YOLO, confirmed / things that move */
+  --fixed: #8fb0ff;       /* personal items / things that stay */
+  --alert: #ff6a5c;
+  --ok: #7fd6a8;
+  --warn: #ffc35a;
+  --bad: #ff6a5c;
+  --radius: 20px;
+  --ease: cubic-bezier(.22, .8, .24, 1);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+.ic { width: 1em; height: 1em; flex: 0 0 auto; display: inline-block; vertical-align: middle; }
+
+/* ---------- shared header bits (gesture test page) */
+.top { display: flex; align-items: center; gap: 16px; padding: 22px 32px 18px; }
+.brand { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.brand span { color: var(--muted); font-weight: 500; margin-left: 10px; }
+.spacer { flex: 1; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px;
+  border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+  font-size: 15px; white-space: nowrap; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); }
+.dot.on { background: var(--ok); box-shadow: 0 0 0 4px rgba(127, 214, 168, .15); }
+.dot.off { background: var(--alert); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.label { font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- buttons (caregiver pages) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 20px;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); font-size: 16px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, transform .1s, box-shadow .15s; }
+.btn .ic { width: 18px; height: 18px; }
+.btn:hover { background: var(--panel-3); }
+.btn:active { transform: scale(.98); }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--look-soft), 0 0 0 1px var(--look); }
+.btn.primary { background: var(--look); border-color: var(--look); color: var(--look-ink); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn[disabled] { opacity: .5; cursor: default; transform: none; }
+
+/* ---------- toast */
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px); opacity: 0;
+  display: flex; align-items: center; gap: 12px; max-width: min(720px, 90vw);
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 20px;
+  font-size: 17px; line-height: 1.35; box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  transition: opacity .22s var(--ease), transform .22s var(--ease); pointer-events: none; z-index: 60; }
+.toast .ic { width: 20px; height: 20px; color: var(--muted); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.error .ic { color: var(--alert); }
+.toast.ok .ic { color: var(--ok); }
+
+/* ---------- status lights */
+.lights { display: flex; align-items: center; gap: 16px; }
+.light { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.light i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: 0 0 auto; transition: background .3s; }
+.light.ok i { background: var(--ok); }
+.light.warn i { background: var(--warn); }
+.light.bad i { background: var(--bad); }
+
+/* ---------- live recognition boxes */
+.boxes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.box { position: absolute; border: 2px solid var(--moving); border-radius: 10px; transition: all .12s linear; }
+.box span { position: absolute; left: -2px; bottom: calc(100% + 4px); white-space: nowrap; font-size: 13px; font-weight: 650;
+  padding: 3px 9px; border-radius: 999px; background: var(--moving); color: #0e1011; }
+.box.inside span { bottom: auto; top: 6px; left: 6px; }
+.box.personal { border-color: var(--fixed); }
+.box.personal span { background: var(--fixed); }
+.box.unstable { border-style: dashed; opacity: .7; }
+.box.focus { border-color: var(--look); border-width: 3px; }
+.box.focus span { background: var(--look); }

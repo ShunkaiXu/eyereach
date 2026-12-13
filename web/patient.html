@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EyeReach</title>
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/patient.css">
+</head>
+<body class="patient">
+<div class="app" id="app">
+  <!-- where am I + quiet status -->
+  <header class="bar">
+    <div class="brand-mark" aria-hidden="true"><i></i></div>
+    <nav class="crumbs" id="crumbs" aria-label="Where you are"></nav>
+    <div class="spacer"></div>
+    <div class="backhint" id="backHint" hidden></div>
+    <div class="lights" id="lights"></div>
+  </header>
+
+  <main class="stage" id="stage">
+    <!-- one clear thing at a time -->
+    <section class="chooser" id="chooser">
+      <div class="prompt" id="prompt">What would you like?</div>
+      <div class="carousel" id="carousel"></div>
+      <div class="pager" id="pager"></div>
+    </section>
+
+    <!-- after a request -->
+    <section class="sent" id="sent" hidden>
+      <div class="sent-kicker" id="sentKicker"></div>
+      <div class="sent-main" id="sentMain"></div>
+      <div class="sent-item" id="sentItem"></div>
+      <div class="sent-note" id="sentNote"></div>
+      <div class="sent-done" id="sentDone">
+        <span class="done-ring"></span>
+        <span class="done-label">Done</span>
+        <span class="done-how" id="doneHow">Eyebrows up when you're finished</span>
+      </div>
+    </section>
+
+    <!-- "Look around again": the camera checks the room -->
+    <section class="looking" id="looking" hidden>
+      <div class="sent-kicker" id="lookKicker"></div>
+      <div class="sent-main">Looking around…</div>
+      <div class="sent-note" id="lookNote">The camera is checking the usual places. This takes a moment.</div>
+      <div class="look-progress" id="lookProg" hidden><i id="lookBar"></i></div>
+      <div class="look-count" id="lookCount"></div>
+    </section>
+
+    <!-- while looking around: the 360° room picture filling in, with where the camera is now -->
+    <div class="lpano-wrap" id="lpanoWrap" hidden>
+      <div class="lruler" id="lruler"></div>
+      <div class="lpano" id="lpano">
+        <img id="lpA" alt=""><img id="lpB" alt="">
+        <div class="lview" id="lview"></div>
+      </div>
+    </div>
+
+    <!-- what the room camera sees (secondary) -->
+    <aside class="cam" id="cam">
+      <div class="cam-frame">
+        <img id="live" alt="">
+        <div class="boxes" id="boxes"></div>
+        <div class="reticle" id="reticle"></div>
+        <div class="cam-off" id="offline" hidden></div>
+      </div>
+      <div class="cam-row">
+        <div class="cam-cap" id="caption">
+          <div class="cam-what">The camera is looking at</div>
+          <div class="cam-name"><b id="capName"></b><span class="seen" id="seen" hidden></span></div>
+          <div class="cam-where" id="capWhere"></div>
+        </div>
+        <div class="selfie" id="selfie">
+          <div class="selfie-img"><img id="faceImg" alt=""><i class="selfie-dot" id="selfieDot"></i></div>
+          <div class="selfie-msg" id="selfieMsg"></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="calib" id="calib" hidden></div>
+
+    <!-- calm notice when the face can't be seen -->
+    <div class="veil" id="veil" hidden>
+      <div class="veil-card">
+        <div class="veil-icon" id="veilIcon"></div>
+        <div class="veil-title" id="veilTitle">I can't see your face right now</div>
+        <div class="veil-sub" id="veilSub">It will carry on by itself as soon as it can.</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- the gestures, always visible -->
+  <footer class="legend" id="legend">
+    <div class="gests" id="gests"></div>
+    <div class="sos" id="sos">
+      <span class="ring sm"><svg viewBox="0 0 40 40"><circle class="t" cx="20" cy="20" r="17"/><circle class="f" cx="20" cy="20" r="17"/></svg><span class="ring-ic" id="sosIc"></span></span>
+      <span class="sos-text"><b>Close both eyes for 3 seconds</b><span>to call for help at any time</span></span>
+    </div>
+  </footer>
+</div>
+
+<div class="emergency" id="emergency" hidden>
+  <div class="em-icon" id="emIcon"></div>
+  <div class="em-title">Help is on the way</div>
+  <div class="em-sub">The nurse has been alerted.</div>
+  <button class="em-btn" id="ackBtn">Caregiver: press A to stop the alarm</button>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/static/common.js"></script>
+<script src="/static/patient.js"></script>
+</body>
+</html>

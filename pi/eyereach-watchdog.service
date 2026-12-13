@@ -1,0 +1,15 @@
+# systemd --user unit: pi/watchdog.py restarts pi_server.py if it dies or /stream stops for >10 s.
+[Unit]
+Description=EyeReach watchdog for pi_server.py
+After=eyereach-pi.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/gimbal
+ExecStart=/usr/bin/python3 -u %h/gimbal/watchdog.py
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=0
+
+[Install]
+WantedBy=default.target

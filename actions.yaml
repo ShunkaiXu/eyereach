@@ -1,0 +1,59 @@
+# What the patient can ask for, per object. The Mac says `say` out loud for the patient.
+# priority: high = nurse alert is marked urgent.
+by_name:
+  water bottle:
+    - {label: "Bring it to me", say: "Could you bring me my water bottle, please?"}
+    - {label: "Help me drink",  say: "Could you help me drink some water, please?"}
+  cup:
+    - {label: "I'm thirsty",    say: "I'm thirsty. Could I have a drink, please?"}
+    - {label: "Bring it to me", say: "Could you bring me the cup, please?"}
+  glass:
+    - {label: "I'm thirsty",    say: "I'm thirsty. Could I have a drink, please?"}
+  phone:
+    - {label: "Bring my phone", say: "Could you bring me my phone, please?"}
+    - {label: "Call my family", say: "Could you call my family for me, please?"}
+  glasses:
+    - {label: "Put them on me", say: "Could you put my glasses on for me, please?"}
+  tissues:
+    - {label: "I need a tissue", say: "Could I have a tissue, please?"}
+  headphones:
+    - {label: "Put them on me", say: "Could you put my headphones on for me, please?"}
+    - {label: "Take them off", say: "Could you take my headphones off, please?"}
+  food:
+    - {label: "I'm hungry",     say: "I'm hungry. Could I have something to eat?"}
+    - {label: "Take it away",   say: "Could you take the food away, please?"}
+  book:
+    - {label: "Read to me",     say: "Could you read to me for a while?"}
+    - {label: "Bring it to me", say: "Could you bring me the book, please?"}
+  TV remote:
+    - {label: "Turn on the TV", say: "Could you turn the TV on, please?"}
+    - {label: "Bring it to me", say: "Could you bring me the remote, please?"}
+  # fixed things (named by a caregiver in setup)
+  window:
+    - {label: "Open it",          say: "Could you open the window, please?"}
+    - {label: "Close it",         say: "Could you close the window, please?"}
+    - {label: "Close the curtains", say: "Could you close the curtains, please?"}
+  door:
+    - {label: "Close it",         say: "Could you close the door, please?"}
+    - {label: "Open it",          say: "Could you open the door, please?"}
+  TV:
+    - {label: "Turn it on",       say: "Could you turn the TV on, please?"}
+    - {label: "Turn it off",      say: "Could you turn the TV off, please?"}
+  light:
+    - {label: "Lights on",        say: "Could you turn the lights on, please?"}
+    - {label: "Lights off",       say: "Could you turn the lights off, please?"}
+
+default:   # anything without its own list
+  - {label: "Bring it to me", say: "Could you bring me the {name}, please?"}
+
+# Things the patient can say to whoever is in the room (caregiver can add their own in setup).
+phrases:
+  - "Yes"
+  - "No"
+  - "Thank you"
+  - "I'm uncomfortable"
+  - "Please adjust my pillow"
+  - "I'm in pain"
+  - "I love you"
+
+help: {label: "Call nurse", say: "I need help, please.", priority: high}

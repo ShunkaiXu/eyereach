@@ -1,0 +1,44 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Downloaded models (see README: Models)
+models/
+face_landmarker.task
+*.pt
+!best.pt
+yolo*.pt
+
+# Room data, photos and logs from our sessions (contain people and private items)
+scans/
+room.jpg
+room.json
+personal/
+calibration.json
+*.log
+*.csv
+
+# Training data and runs
+training/data/
+training/dataset/
+training/runs/
+training/backups/
+training/weights/
+training/eval_val_v1/
+training/eval/
+training/eval_val/examples/
+training/extra_classes.txt
+
+# Pitch material
+pitch_assets/
+
+# One-off diagnostics from development
+mac_app.py
+pan_test.py
+test_fov.py
+test_sweep.py
+calibrate_stitch.py
+
+.DS_Store

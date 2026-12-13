@@ -1,0 +1,9 @@
+weights/
+runs/
+dataset/
+fresh_test/
+__pycache__/
+eyereach.pt
+backups/
+eval/
+data/

@@ -1,0 +1,131 @@
+# Shared by mac_app.py (Mac) and pi_server.py (Pi). Copy to ~/gimbal/ on the Pi.
+pi_host: 172.20.10.3          # IP, because several workshop Pis are called ENGG1101.local
+ws_port: 8765
+stream_port: 8080
+# --- Recognition (runs on the Mac; the Pi only streams video and moves the gimbal) ---
+detector:
+  model_path: best.pt         # our own model (trained in ModelScope); looked for in ., models/, training/
+  fallback: yolo11n.pt        # pretrained COCO, used until best.pt is there
+  conf_threshold: 0.45
+  imgsz: 640                  # scan photos
+  live_imgsz: 640             # live view
+  live_fps: 10
+  lock_gain: 0.5              # how firmly the gimbal re-centres the chosen object
+  lock_lost_s: 5.0            # chosen object gone this long = someone took it = request done
+personal:
+  threshold: 0.88             # CLIP similarity needed to call a cup "Grandpa's mug" (tested: 100% right, 0% mix-ups)
+  live_min_sim: 0.80          # finding an item anywhere in the live picture: best patch at least this similar...
+  live_margin: 0.08           # ...and this much more similar than the rest of the picture (measured: doll +0.13)
+verify:
+  enabled: true               # CLIP double-checks every YOLO box (drops e.g. a screwdriver called 'TV remote')
+  min_prob: 0.20              # keep a box if CLIP gives its name at least this probability
+discovery:
+  enabled: true               # open-vocabulary suggestions during the setup sweep (YOLOE, models downloaded)
+model_path: [yolo11n.pt]      # (old Pi-side detector; unused while pi.detect is false)
+conf_threshold: 0.45
+pan_limits_deg: [-175, 175]   # full turn; servo wraps at +-180 (steps 0/4095)
+tilt_limits_deg: [-30, 30]
+gaze_ema_alpha: 0.3
+vlm_enabled: false             # guessing unknown objects with a small VLM was unreliable; off = honest "can't recognise"
+# Fallback VLM. lmstudio = local on this Mac (no key, works offline); dashscope = Qwen-VL cloud
+vlm_provider: lmstudio
+vlm_model: google/gemma-4-e2b            # small + fast, vision; lmstudio id (see `lms ps`)
+vlm_dashscope_model: qwen-vl-max
+vlm_lmstudio_url: http://localhost:1234/v1
+# Words the VLM fallback may say that are never useful to a patient
+vlm_ignore: [wire, wires, cable, cables, cord, connector, plug, charger cable, paper, papers, desk, table,
+             wall, floor, window, chair, laptop, keyboard, screen, monitor, person, hand, computer, lanyard]
+friendly_names:
+  cell phone: phone
+  remote: TV remote
+  bottle: water bottle
+  water_bottle: water bottle
+  wine glass: glass
+  tissues: tissues
+  glasses: glasses
+  food: food
+
+# Only these classes are offered to the patient (empty list = allow everything).
+# Phase 1 = useful COCO classes; phase 2 classes included so best.pt works unchanged.
+allow_classes: [bottle, cup, wine glass, bowl, cell phone, book, remote, banana, apple, orange,
+                sandwich, toothbrush, teddy bear,
+                water_bottle, food, phone, glasses, tissues, headphones]
+# Never offered even if allow_classes is empty
+ignore_classes: [person, chair, bed, dining table, couch, tv, laptop, keyboard, mouse]
+
+bed_label: "Bed 4"
+
+# --- Mac side (mac_app.py only) ---
+mac:
+  camera_index: 0
+  face_model: face_landmarker.task
+  iris_gain: 3.0              # scales iris offset so gaze is roughly [-1, 1]
+  iris_weight: 0.5            # 0 = blendshapes only, 1 = iris landmarks only
+  point_rate_hz: 5
+  point_min_change_deg: 3.0   # deadband: ignore smaller gimbal moves (stops jitter)
+  # "Eye remote": look roughly towards the object, then flick eyes left/right to step
+  aim_s: 1.2                  # how long to read the rough looking direction
+  flick_deg: 22               # gaze further than this left/right = a flick (see gauge in UI)
+  flick_hold_s: 0.35          # hold the flick this long
+  live_look_window_deg: 35    # no known object this close to where you look -> live YOLO look there
+  live_look_tilt_deg: -20     # camera tilt for a live look (objects on a table)
+  scan_on_start: true         # sweep the room once at startup (key s = rescan)
+  # Head pointer smoothing (One Euro filter): lower mincutoff = steadier, higher beta = less lag
+  head_mincutoff: 0.5
+  head_beta: 0.03
+  stream_hz: 30               # pointer targets sent to the Pi per second
+  edge_speed_deg_s: 60        # rotation speed when the head is turned past the edge
+  dwell_sound: /System/Library/Sounds/Tink.aiff
+  step_sound: /System/Library/Sounds/Pop.aiff    # each flick step
+  skip_deg: 60                # long flick (hold ~1 s more) jumps at least this far
+  calib_pan_deg: 40           # left/right calibration poses
+  calib_tilt_deg: 20          # up/down calibration poses
+  calib_move_s: 2.0           # time for gimbal + eyes to move before recording
+  calib_record_s: 1.5
+  ignore_after_speech_s: 1.0
+  detect_timeout_s: 10
+  vlm_base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+  vlm_timeout_s: 20
+  alert_sound: /System/Library/Sounds/Glass.aiff
+
+# --- Pi hardware (pi_server.py only) ---
+pi:
+  serial_port: /dev/ttyUSB0
+  baudrate: 115200
+  pan_id: 1
+  tilt_id: 2
+  center_steps: 2048
+  deg_per_step: 0.08789       # 360 / 4096
+  # Sign: +pan_deg = turn to the camera's right, +tilt_deg = look up.
+  # Taken from yolotracker.py (reverse_horizontal/vertical = True). Flip if wrong.
+  pan_sign: -1
+  tilt_sign: 1
+  # Smooth motion: a 50 Hz controller eases a setpoint towards each new target.
+  control_hz: 50
+  max_speed_deg_s: 120        # pan top speed
+  max_speed_tilt_deg_s: 80
+  max_accel_deg_s2: 300       # lower = softer starts/stops
+  follow_gain: 8.0            # how eagerly it chases the target (1/s)
+  track_speed: 3400           # servo's own speed limit while tracking (steps/s), keep above max_speed
+  track_acc: 0                # servo's own ramp off: our controller does the easing
+  settle_s: 0.3               # wait after it stops before detecting
+  camera_index: 0
+  frame_w: 640
+  frame_h: 480
+  imgsz: 640
+  hfov_deg: 49                # camera horizontal field of view (measured by test_fov.py)
+  detect: false               # recognition runs on the Mac now
+  live_fps: 6                 # (Pi-side live YOLO, unused while detect is false)
+  live_imgsz: 416             # smaller = faster live detection
+  lock_gain: 0.5              # how firmly the gimbal re-centres a locked object
+  lock_lost_s: 5.0            # locked object gone this long = someone took it = request done
+  scan_tilts: [-20, 0, 20]   # rows: down at the table, level, up (20 deg apart = enough overlap to line up)
+  jpeg_quality: 70
+  stream_fps: 20
+  stream_width: 640           # live view size (scan photos stay full size)
+  stream_sndbuf: 32768        # small = drop old frames on a slow link instead of lagging
+
+# Room picture (built from the scan): angles covered top-to-bottom, resolution
+room:
+  tilt_range: [-32, 32]       # the band the three rows fully cover (no ragged edges)
+  px_per_deg: 10

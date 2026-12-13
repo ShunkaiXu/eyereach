@@ -1,0 +1,5 @@
+# Raspberry Pi 5 (camera stream + gimbal). Feetech servo SDK: scservo_sdk from the workshop kit.
+opencv-python-headless
+websockets>=13
+PyYAML
+pyserial

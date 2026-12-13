@@ -1,0 +1,23 @@
+# systemd --user unit: runs pi_server.py at boot (needs `loginctl enable-linger engg1101`, already on)
+# and restarts it whenever it exits/crashes. Installed by pi/install.sh.
+[Unit]
+Description=EyeReach gimbal + camera server (pi_server.py)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/gimbal
+ExecStart=%h/gimbal/.venv/bin/python -u pi_server.py
+Restart=always
+RestartSec=2
+# a crash loop (e.g. camera unplugged) keeps retrying instead of giving up
+StartLimitIntervalSec=0
+KillMode=mixed
+TimeoutStopSec=5
+Environment=PYTHONUNBUFFERED=1
+StandardOutput=append:/tmp/pi_server.log
+StandardError=append:/tmp/pi_server.log
+
+[Install]
+WantedBy=default.target

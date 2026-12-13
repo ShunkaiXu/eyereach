@@ -1,0 +1,39 @@
+# EyeReach: set this to what THIS patient can still do. Nothing here uses eye gaze.
+# Gestures are measured from the patient's own resting face, learned automatically.
+name: demo_patient
+
+# Input: what THIS patient can do reliably. Check on the gesture test page: http://localhost:8420/gestures
+#   lips         = push lips to your left / right to move, raise eyebrows (hold) to choose   (default)
+#   one          = one gesture: quick = next, held = choose (or auto-moving highlight)
+#   mouth        = mouth to the left / right moves, pucker chooses
+#   winks        = wink left / right eye to move, hold a wink to choose
+#   pucker_blink = pucker moves, long blink (both eyes) chooses
+input: lips
+scan_mode: step              # step = quick gesture moves, held gesture chooses; auto = highlight moves by itself
+auto_scan_s: 2.2             # time on each choice
+speak_items: true            # say each highlighted item out loud (patient doesn't need to read the screen)
+voice: ""                    # macOS voice, e.g. "Samantha"; empty = system default
+
+# The ONE gesture (input: one). Pick the strongest bar on the gesture test page:
+#   mouth_open | smile | brow_raise | mouth_pucker | eye_squeeze | mouth_left | mouth_right
+# threshold: how far from the resting face (0..1) it must go; hold_s: how long to hold it
+next:   {gesture: brow_raise, threshold: 0.3, hold_s: 0.4, min_s: 0.15, choose_s: 1.0}
+# step mode: a quick raise (shorter than choose_s) = next; held for choose_s = choose
+
+# input: lips  (lip position from the face mesh; numbers measured on this patient)
+lips: {move: 0.018, center: 0.012, move_hold_s: 0.2, confirm: brow_raise, confirm_threshold: 0.4, choose_hold_s: 0.6}
+# confirm: brow_raise (eyebrows up, hold) or mouth_pucker (straight pucker, hold)
+# input: mouth   (each measured from the patient's resting mouth; only the strongest counts)
+mouth: {side_threshold: 0.15, threshold: 0.4, margin: 0.05, move_hold_s: 0.25, choose_hold_s: 0.5}
+# side_threshold: lower = a smaller sideways push moves the highlight
+# input: winks
+winks: {threshold: 0.5, other_open_max: 0.35, min_s: 0.2, move_max_s: 1.0, choose_s: 1.2}
+# input: pucker_blink -> long blink = both eyes closed for min_s..max_s, then opened
+choose: {threshold: 0.5, min_s: 0.7, max_s: 2.0}
+
+# both eyes closed this long = HELP alarm, from any screen (all input modes)
+help:   {hold_s: 3.0}
+
+# Face-picture checks and automatic re-learning of the resting face (for a patient in bed: tolerant)
+recalibrate: {enabled: true, light_change: 0.40, light_s: 3.0, size_change: 0.40, move: 0.22, yaw_change: 28, move_s: 2.5, learn_s: 2.0}
+quality: {max_yaw: 40, max_pitch: 40}

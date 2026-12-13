@@ -1,0 +1,15 @@
+# Mac (runs all AI). Tested on Apple silicon, Python 3.12+
+ultralytics>=8.4
+open_clip_torch>=4.3
+torch>=2.15
+torchvision>=0.29
+mediapipe>=1.4
+opencv-python>=5.1
+aiohttp>=3.14
+websockets>=17
+numpy>=2.5
+PyYAML>=6
+safetensors>=0.8
+httpx>=0.29
+pillow>=13
+pytest>=9

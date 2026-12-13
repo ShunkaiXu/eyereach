@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EyeReach · Train our model</title>
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/setup.css">
+<style>
+  .tr-main { min-height: 0; padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .crumb { color: var(--muted); font-weight: 500; margin-left: 4px; }
+  .jobpill { display: inline-flex; align-items: center; gap: 10px; height: 32px; padding: 0 6px 0 12px; border-radius: 8px;
+    background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .jobpill .dotb { width: 8px; height: 8px; border-radius: 50%; background: var(--look); animation: blink 1.2s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  /* step 1 */
+  .s1 { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; }
+  .camwrap { position: relative; min-height: 0; border-radius: 12px; overflow: hidden; background: #111214; border: 3px solid transparent; transition: border-color .25s; }
+  .camwrap.flash { border-color: var(--look); transition: none; }
+  .camwrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .camwrap .rec { position: absolute; left: 16px; top: 16px; display: none; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px;
+    background: rgba(17, 18, 20, .8); color: #fff; font-size: 13px; font-weight: 600; }
+  .camwrap.on .rec { display: inline-flex; }
+  .camwrap .rec i { width: 8px; height: 8px; border-radius: 50%; background: #ff5a4f; animation: blink 1s infinite; }
+  .camwrap .camoff { position: absolute; inset: 0; display: grid; place-items: center; color: #9a9aa0; font-size: 14px; }
+  .s1side { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow: auto; }
+  .objs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .obj { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel);
+    cursor: pointer; text-align: left; font: inherit; color: var(--text); }
+  .obj:hover { background: var(--panel-2); }
+  .obj.on { border: 2px solid var(--ink); padding: 9px 11px; }
+  .obj b { display: block; font-size: 14px; }
+  .obj small { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pring { position: relative; width: 36px; height: 36px; flex: 0 0 auto; }
+  .pring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .pring circle { fill: none; stroke-width: 3.5; }
+  .pring .t { stroke: var(--panel-3); }
+  .pring .f { stroke: var(--ink); stroke-linecap: round; transition: stroke-dashoffset .3s; }
+  .pring.done .f { stroke: var(--ok); }
+  .pring .ic { position: absolute; inset: 9px; width: 18px; height: 18px; color: var(--muted); }
+  .custom { display: flex; gap: 8px; }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.5; padding: 12px; border-radius: 10px; background: var(--panel-2); }
+  .bigbtn { height: 52px !important; font-size: 16px !important; width: 100%; }
+  .btn.rec-on { background: var(--bad) !important; border-color: var(--bad) !important; color: #fff !important; }
+
+  /* jobs */
+  .logbox { flex: 0 0 auto; height: 180px; overflow: auto; padding: 12px 16px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line);
+    font: 12px/1.55 var(--mono); color: #3a3a3e; white-space: pre-wrap; }
+  .logbox:empty::before { content: "The log appears here."; color: var(--faint); font-family: var(--font); }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  .th { position: relative; border-radius: 8px; overflow: hidden; background: #111214; aspect-ratio: 5 / 3; }
+  .th img { width: 100%; height: 100%; object-fit: fill; display: block; }
+  .th .bx { position: absolute; border: 2px solid; border-radius: 3px; }
+  .th .bx span { position: absolute; left: -2px; top: -16px; font-size: 10px; font-weight: 700; color: #fff; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+  .th .nb { position: absolute; right: 4px; bottom: 4px; font-size: 10px; font-weight: 600; color: #fff; background: rgba(17, 18, 20, .75); padding: 1px 5px; border-radius: 4px; }
+  .sumrow { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .sumrow b { color: var(--text); }
+  .keys { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .keys kbd { font: 600 12px var(--font); padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line-2); border-bottom-width: 2px; background: var(--panel); color: var(--text); margin-right: 4px; }
+  .review { flex: 1; min-height: 360px; border: 1px solid var(--line); border-radius: 10px; width: 100%; background: var(--panel-2); }
+  .bar { height: 8px; border-radius: 4px; background: var(--panel-3); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .4s var(--ease); }
+  .trainstat { display: flex; align-items: baseline; gap: 24px; font-size: 15px; }
+  .trainstat b { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .trainstat span { color: var(--muted); }
+  .chart { max-width: 760px; border: 1px solid var(--line); border-radius: 10px; }
+  .done-msg { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 10px; background: rgba(31, 157, 92, .08); color: #137a45; font-weight: 600; font-size: 14px; }
+  .done-msg .ic { width: 18px; height: 18px; }
+  .warn-msg { padding: 12px 16px; border-radius: 10px; background: rgba(217, 54, 62, .07); color: var(--bad); font-size: 14px; }
+</style>
+</head>
+<body class="setup">
+<div class="page">
+  <header class="top">
+    <div class="brand"><span class="mark"><i></i></span>EyeReach<span class="crumb">Train our model</span></div>
+    <div class="spacer"></div>
+    <div id="jobPill"></div>
+    <a class="btn sm" href="/setup">Caregiver setup</a>
+  </header>
+
+  <main class="tr-main">
+    <nav class="stepper" id="stepper"></nav>
+    <div class="card wiz">
+      <div class="wiz-head">
+        <div class="step-kicker" id="kicker"></div>
+        <h1 id="title"></h1>
+        <p id="lead"></p>
+      </div>
+      <div class="wiz-body">
+        <!-- 1 take photos -->
+        <div class="pane" data-pane="1">
+          <div class="s1">
+            <div class="camwrap" id="camwrap"><img id="cam" alt="Room camera"><div class="rec"><i></i><span id="recText">Saving photos</span></div><div class="camoff" id="camoff" hidden>The room camera isn't sending video.</div></div>
+            <div class="s1side">
+              <div class="col-title">What's in front of the camera?</div>
+              <div class="objs" id="objs"></div>
+              <div class="custom"><input id="customIn" placeholder="Something else (type a name)" maxlength="30"><button class="btn" id="customAdd">Add</button></div>
+              <button class="btn primary bigbtn" id="recBtn"></button>
+              <div class="hint">Turn it, move it closer and further, partly hide it. Change the background and the light now and then. A photo is saved every half second. The camera doesn't move.</div>
+            </div>
+          </div>
+        </div>
+        <!-- 2 draw boxes -->
+        <div class="pane" data-pane="2" hidden>
+          <div class="sumrow" id="sum2"></div>
+          <div class="logbox" id="log2"></div>
+          <div class="col-title" id="thumbsTitle">Latest photos with their boxes</div>
+          <div class="thumbs" id="thumbs"></div>
+        </div>
+        <!-- 3 check boxes -->
+        <div class="pane" data-pane="3" hidden>
+          <div class="keys">
+            <span><kbd>Enter</kbd>boxes are right</span>
+            <span><kbd>drag</kbd>then <kbd>1</kbd>–<kbd>5</kbd>add a box (1 water bottle, 2 cup, 3 phone, 4 glasses, 5 tissues)</span>
+            <span><kbd>D</kbd>delete box</span>
+            <span><kbd>E</kbd>nothing in it</span>
+            <span><kbd>X</kbd>bad photo</span>
+            <span><kbd>Z</kbd>undo</span>
+          </div>
+          <iframe class="review" id="review" title="Check the boxes"></iframe>
+        </div>
+        <!-- 4 train -->
+        <div class="pane" data-pane="4" hidden>
+          <div class="sumrow" id="sum4"></div>
+          <div class="trainstat"><div><b id="epochTxt">–</b> <span>epochs</span></div><div><b id="mapTxt">–</b> <span>accuracy (mAP50)</span></div></div>
+          <div class="bar"><i id="epochBar"></i></div>
+          <div id="doneMsg"></div>
+          <div class="logbox" id="log4"></div>
+          <img class="chart" id="chart" alt="Our model compared with the stock model" hidden>
+        </div>
+      </div>
+      <div class="wiz-foot">
+        <button class="btn ghost" id="prevBtn">Back</button>
+        <div class="spacer"></div>
+        <button class="link danger" id="cancelBtn" hidden>Cancel</button>
+        <button class="btn" id="nextBtn"></button>
+        <button class="btn primary" id="mainBtn"></button>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/static/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const STEPS = [
+  { label: "Take photos", title: "Take photos of each object", lead: "Pick what's in front of the camera, press Start, and slowly move it around. Aim for 30 photos of each (15 with nothing)." },
+  { label: "Draw boxes", title: "Draw the boxes automatically", lead: "A big model draws a box around every object it finds. This takes a minute or two." },
+  { label: "Check boxes", title: "Check the boxes", lead: "Go through the photos and fix any wrong or missing box. Only checked photos are used for training." },
+  { label: "Train", title: "Train our model", lead: "The Mac learns from the checked photos (40 rounds, about 10–20 minutes). The app switches to the new model by itself." },
+];
+const OBJS = [["water_bottle", "Water bottle", "bottle"], ["cup", "Cup", "cup"], ["phone", "Phone", "phone"],
+  ["glasses", "Glasses", "glasses"], ["tissues", "Tissues", "tissues"], ["empty", "Nothing", "x"]];
+const COLORS = ["#ff8000", "#00b4ff", "#c800ff", "#ff3030", "#00aa00"];
+const CLS_NAMES = ["water bottle", "cup", "phone", "glasses", "tissues"];
+let step = 1, S = null, sel = "water_bottle", custom = [], lastSaved = null, thumbsFor = null, reviewLoaded = false;
+try { step = +new URLSearchParams(location.search).get("step") || +localStorage.getItem("eyereach.train.step") || 1; custom = JSON.parse(localStorage.getItem("eyereach.train.custom") || "[]"); } catch {}
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  if (!r.ok) { toast(await r.text() || "Something went wrong.", "error"); return null; }
+  return r.json();
+}
+
+// ------------------------------------------------------------ steps
+function go(n) {
+  step = Math.max(1, Math.min(4, n));
+  try { localStorage.setItem("eyereach.train.step", step); } catch {}
+  const s = STEPS[step - 1];
+  $("kicker").textContent = `Step ${step} of 4`; $("title").textContent = s.title; $("lead").textContent = s.lead;
+  document.querySelectorAll(".pane").forEach((p) => (p.hidden = +p.dataset.pane !== step));
+  $("stepper").innerHTML = STEPS.map((x, i) => `${i ? '<span class="st-sep"></span>' : ""}<button class="st ${i + 1 === step ? "on" : ""}" data-s="${i + 1}"><span class="n">${i + 1}</span><span class="lbl">${x.label}</span></button>`).join("");
+  document.querySelectorAll(".st").forEach((b) => (b.onclick = () => go(+b.dataset.s)));
+  $("prevBtn").style.visibility = step === 1 ? "hidden" : "visible";
+  $("cam").src = step === 1 ? "/live.mjpg" : "";
+  if (step !== 1 && S?.capture?.on) post("/train/capture/stop");
+  if (step === 2) loadThumbs(true);
+  if (step === 3) openReview();
+  render();
+}
+$("prevBtn").onclick = () => go(step - 1);
+
+// ------------------------------------------------------------ step 1: objects + counts
+function target(c) { return (S?.capture?.targets || {})[c] ?? (S?.capture?.default_target || 30); }
+function ring(n, t) {
+  const p = Math.min(1, n / t), L = 94.2;
+  return `<span class="pring ${p >= 1 ? "done" : ""}"><svg viewBox="0 0 36 36"><circle class="t" cx="18" cy="18" r="15"/><circle class="f" cx="18" cy="18" r="15" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - p)}"/></svg></span>`;
+}
+function renderObjs() {
+  const counts = S?.capture?.counts || {};
+  const all = [...OBJS, ...custom.map((c) => [c, cap(c.replace(/_/g, " ")), "thing"])];
+  $("objs").innerHTML = all.map(([k, label]) => {
+    const n = counts[k] || 0, t = target(k);
+    return `<button class="obj ${k === sel ? "on" : ""}" data-k="${k}">${ring(n, t)}<span><b>${esc(label)}</b><small>${n} of ${t}</small></span></button>`;
+  }).join("");
+  document.querySelectorAll(".obj").forEach((b) => (b.onclick = async () => {
+    sel = b.dataset.k; renderObjs();
+    if (S?.capture?.on) await post("/train/capture/start", { cls: sel });     // switch object while recording
+  }));
+}
+$("customAdd").onclick = () => {
+  const v = $("customIn").value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  if (!v) return;
+  if (!custom.includes(v) && !OBJS.some(([k]) => k === v)) custom.push(v);
+  try { localStorage.setItem("eyereach.train.custom", JSON.stringify(custom)); } catch {}
+  sel = v; $("customIn").value = ""; renderObjs();
+};
+$("customIn").addEventListener("keydown", (e) => e.key === "Enter" && $("customAdd").click());
+$("recBtn").onclick = async () => {
+  if (S?.capture?.on) await post("/train/capture/stop");
+  else await post("/train/capture/start", { cls: sel });
+  poll();
+};
+
+// ------------------------------------------------------------ step 2: thumbnails
+async function loadThumbs(force) {
+  const key = `${S?.labeled?.photos}|${S?.job?.ended}`;
+  if (!force && key === thumbsFor) return;
+  thumbsFor = key;
+  try {
+    const d = await (await fetch("/train/thumbs.json")).json();
+    $("thumbs").innerHTML = d.items.length ? d.items.map((it) => `<div class="th"><img src="/train/img/${encodeURIComponent(it.name)}" alt="" loading="lazy">${
+      it.boxes.map(([c, cx, cy, w, h]) => `<div class="bx" style="left:${(cx - w / 2) * 100}%;top:${(cy - h / 2) * 100}%;width:${w * 100}%;height:${h * 100}%;border-color:${COLORS[c] || "#fff"}"><span style="background:${COLORS[c] || "#555"}">${CLS_NAMES[c] || c}</span></div>`).join("")
+    }<span class="nb">${it.boxes.length} box${it.boxes.length === 1 ? "" : "es"}</span></div>`).join("")
+      : `<div class="emptytext">No boxes yet. Press “Draw the boxes”.</div>`;
+  } catch {}
+}
+
+// ------------------------------------------------------------ step 3: review tool
+async function openReview() {
+  if (reviewLoaded && S?.review?.running) return;
+  $("review").removeAttribute("src");
+  const r = await post("/train/review/start");
+  if (r && r.running) { $("review").src = `http://${location.hostname}:${r.port}/`; reviewLoaded = true; }
+  else toast("The checking tool didn't start. Try again in a moment.", "error");
+}
+
+// ------------------------------------------------------------ render from status
+function logInto(el, lines) {
+  const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 20;
+  el.textContent = lines.join("\n");
+  if (atEnd) el.scrollTop = el.scrollHeight;
+}
+function render() {
+  if (!S) return;
+  const c = S.capture, j = S.job, running = j.running;
+  // header: what's running
+  $("jobPill").innerHTML = running ? `<span class="jobpill"><i class="dotb"></i>${j.kind === "train" ? `Training ${j.epoch || 0} of ${j.epochs || 40}` : "Drawing boxes…"}<button class="btn sm ghost" id="pillCancel">Cancel</button></span>`
+    : c.on ? `<span class="jobpill"><i class="dotb"></i>Saving photos of ${esc(c.cls.replace(/_/g, " "))}</span>` : "";
+  const pc = $("pillCancel"); if (pc) pc.onclick = () => post("/train/cancel").then(poll);
+  $("cancelBtn").hidden = !running; $("cancelBtn").onclick = () => post("/train/cancel").then(poll);
+
+  // step 1
+  renderObjs();
+  $("camwrap").classList.toggle("on", c.on);
+  $("camoff").hidden = S.live;
+  $("recText").textContent = c.on ? `Saving photos of ${c.cls.replace(/_/g, " ")}` : "";
+  $("recBtn").className = `btn primary bigbtn ${c.on ? "rec-on" : ""}`;
+  $("recBtn").innerHTML = c.on ? `<span>Stop</span>` : `${icon("camera")}<span>Start</span>`;
+  if (lastSaved != null && c.saved > lastSaved) { $("camwrap").classList.add("flash"); setTimeout(() => $("camwrap").classList.remove("flash"), 160); }
+  lastSaved = c.saved;
+
+  // step 2
+  const tot = Object.values(c.counts || {}).reduce((a, b) => a + b, 0);
+  $("sum2").innerHTML = `<span><b>${tot}</b> photos taken</span><span><b>${S.labeled.photos}</b> with boxes</span>`;
+  if (j.kind === "autolabel" || step === 2) logInto($("log2"), j.kind === "autolabel" ? j.lines : []);
+  if (step === 2 && !running) loadThumbs(false);
+
+  // step 4
+  $("sum4").innerHTML = `<span><b>${S.labeled.accepted}</b> checked photos</span><span><b>${S.labeled.rejected}</b> thrown out</span><span>Model in use: <b>${esc(S.model_weights || "–")}</b></span>`;
+  const tr = j.kind === "train";
+  $("epochTxt").textContent = tr ? `${j.epoch || 0} / ${j.epochs || 40}` : "–";
+  $("mapTxt").textContent = tr && j.map50 != null ? `${Math.round(j.map50 * 100)}%` : "–";
+  $("epochBar").style.width = tr && j.epochs ? `${(j.epoch / j.epochs) * 100}%` : "0";
+  logInto($("log4"), tr ? j.lines : []);
+  $("chart").hidden = !S.chart;
+  if (S.chart && !$("chart").src.includes(`t=${S.chart_t}`)) $("chart").src = `/train/chart.png?t=${S.chart_t}`;
+  const usesOurs = /(^|\/)best\.pt$/.test(S.model_weights || "");
+  $("doneMsg").innerHTML = tr && !running && j.rc === 0 && usesOurs ? `<div class="done-msg">${icon("check")}The app now uses our model (best.pt).</div>`
+    : tr && !running && j.rc === 0 ? `<div class="done-msg">${icon("check")}Training finished. The app switches to best.pt in a moment.</div>`
+    : tr && !running && j.rc != null ? `<div class="warn-msg">${j.cancelled ? "Training was cancelled." : "Training stopped with an error. The log below says why."}</div>` : "";
+
+  // footer: one main button per step
+  const mb = $("mainBtn"), nb = $("nextBtn");
+  nb.hidden = true; mb.disabled = false;
+  if (step === 1) { mb.innerHTML = `<span>Next: Draw boxes</span>${icon("right")}`; mb.onclick = () => go(2); }
+  else if (step === 2) {
+    if (running && j.kind === "autolabel") { mb.innerHTML = "<span>Drawing boxes…</span>"; mb.disabled = true; }
+    else if (S.labeled.photos && j.kind === "autolabel" && j.rc === 0) { mb.innerHTML = `<span>Next: Check boxes</span>${icon("right")}`; mb.onclick = () => go(3);
+      nb.hidden = false; nb.textContent = "Draw again"; nb.onclick = startAutolabel; }
+    else { mb.innerHTML = `${icon("target")}<span>Draw the boxes</span>`; mb.onclick = startAutolabel; mb.disabled = running || !tot;
+      if (S.labeled.photos) { nb.hidden = false; nb.textContent = "Skip to checking"; nb.onclick = () => go(3); } }
+  } else if (step === 3) { mb.innerHTML = `<span>Next: Train</span>${icon("right")}`; mb.onclick = () => go(4); }
+  else {
+    if (running && tr) { mb.innerHTML = `<span>Training… ${j.epoch || 0} of ${j.epochs || 40}</span>`; mb.disabled = true; }
+    else { mb.innerHTML = `<span>${tr && j.rc === 0 ? "Train again" : "Start training"}</span>`; mb.onclick = startTrain; mb.disabled = running || !S.labeled.accepted; }
+  }
+}
+async function startAutolabel() { $("log2").textContent = ""; await post("/train/autolabel"); poll(); }
+async function startTrain() {
+  if (!confirm("Start training now? It takes about 10–20 minutes and the Mac will be busy.")) return;
+  await post("/train/train"); poll();
+}
+
+let pollT = null;
+async function poll() {
+  clearTimeout(pollT);
+  try { S = await (await fetch("/train/status.json", { cache: "no-store" })).json(); render(); } catch {}
+  pollT = setTimeout(poll, S?.job?.running || S?.capture?.on ? 500 : 1500);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+go(step);
+poll();
+</script>
+</body>
+</html>

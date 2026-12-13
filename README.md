@@ -2,111 +2,125 @@
 
 A pan-tilt camera that points at objects for people with late-stage ALS.
 
-The patient browses the things in their room with a small lip movement and chooses with raised eyebrows. The camera turns to the real object and holds on it, the laptop says the request out loud, and anyone who walks in can see which object is meant.
+The patient moves through the objects in their room with a small lip movement and selects one by raising their eyebrows. The camera turns to the object and holds on it, the request is spoken aloud and logged, and anyone who comes in can see which object is meant.
 
-Built in one day at the HKU AI Workshop (YOLO Camera Tracker), Shanghai, December 2026.
+Built at the HKU AI Workshop (YOLO Camera Tracker), Shanghai, December 2026.
 
-![The gimbal camera beside the patient turns toward the table; the laptop shows the patient screen](docs/hardware.jpg)
+![EyeReach set up beside the patient: gimbal camera, laptop with the patient screen, objects on the table](docs/hardware.jpg)
 
-## Why
+## The problem
 
-80 to 95% of people with ALS cannot meet their daily communication needs by speech at some point ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC6072854)). In the late stage, hands and head stop working and eye control tires ([Frontiers 2020](https://doi.org/10.3389/fnhum.2020.595890)). The person still knows what they want, but can't say which object or point to it, so the caregiver has to guess.
+Between 80 and 95% of people with ALS cannot meet their daily communication needs by speech at some point in the disease ([review, PMC6072854](https://pmc.ncbi.nlm.nih.gov/articles/PMC6072854)). In the late stage they also lose the use of their hands and head, and eye-tracking can be limited by fatigue ([Frontiers in Human Neuroscience, 2020](https://doi.org/10.3389/fnhum.2020.595890)). The person still knows what they want, but cannot say which object or point to it.
 
-Voice assistants need speech, eye-gaze boards need reliable eyes, and reading options aloud needs a caregiver in the room. None of them shows the physical object. EyeReach does.
+Voice assistants need speech, eye-gaze boards need reliable eye control, and partner-assisted scanning needs a caregiver in the room. None of them indicates the physical object.
 
 ## How it works
 
-![Left: lips shifted to browse. Right: eyebrows up to choose.](docs/gestures.jpg)
+| | |
+|---|---|
+| ![Home screen with Glasses selected; the camera view shows the glasses](docs/screen_home.jpg) | ![Request sent; the camera has turned to the glasses and boxes them](docs/screen_request.jpg) |
+| **Browse.** Lips left or right moves between the objects the camera has found. The camera turns to each one. | **Select.** Eyebrows up, held for 0.6 s, selects an action. The request is spoken and the camera holds on the object. |
+| ![Help me drink: the camera points at the water bottle](docs/screen_drink.jpg) | ![Bring it to me: a personal item taught from photos](docs/screen_personal.jpg) |
+| **Everyday objects** are found by our fine-tuned YOLO model. | **Personal items**, such as a specific doll, are taught by the caregiver from 3 to 5 photos and matched with CLIP. |
 
-![Patient screen after choosing: the camera points at the headphones while the request is spoken](docs/screen_request.jpg)
+![Gesture input: lips shifted to one side (left), eyebrows raised (right)](docs/gestures.jpg)
 
-![After the request: the headphones the camera pointed at, now on](docs/result.jpg)
+The face is tracked with MediaPipe Face Landmarker through the laptop camera. The lip position is measured against the nose midline and normalised by face width, so a shift of 1.8% of face width is enough. Each patient's resting face is learned first, and input pauses when the image is too dark or the face is turned away. Closing both eyes for 3 s calls for help.
 
-1. **Room map.** The gimbal takes 36 photos (3 tilt rows × 12 pan steps) and stitches a 360° panorama. Every pixel maps to a motor angle, so every object found has a saved direction.
-2. **Recognition.** Our fine-tuned YOLO finds the objects. CLIP checks each box and drops confident mistakes (it rejected a screwdriver YOLO had called a TV remote). CLIP also recognises the patient's own items from 3 to 5 photos, without retraining.
-3. **Control.** MediaPipe Face Landmarker tracks the face. A lip shift of 1.8% of face width moves the selection, eyebrows held for 0.6 s choose, and both eyes closed for 3 s calls for help. It learns each person's resting face first.
-4. **Pointing.** The gimbal turns to the saved direction, then a proportional centring loop (the workshop tracker's idea) keeps the object in the middle of the view while the request is spoken and logged for the nurse.
-
-![The request is spoken and the camera holds on the object until someone picks it up](docs/screen_done.jpg)
+### System
 
 ```
-Raspberry Pi 5 + USB camera + 2× Feetech STS3215     MacBook (all AI, local)
-  pi_server.py                                         server.py
-  MJPEG stream :8080  ───────── 5 GHz Wi-Fi ────────►  YOLO → CLIP → room map
-  gimbal WebSocket :8765  ◄───────────────────────────  point / centre commands
-                                                        MediaPipe face input
-                                                        web UI :8420 (patient + caregiver)
+Raspberry Pi 5                                  Laptop (all AI runs locally)
+  USB camera, 2x Feetech STS3215 servos
+  pi_server.py                                  server.py
+    MJPEG stream          :8080  ──────────►      recognition: YOLO, CLIP check, personal items
+    gimbal commands (WS)  :8765  ◄──────────      room map and pointing
+                                                  face input (MediaPipe)
+                                                  web UI :8420  patient screen, caregiver setup, training
 ```
+
+1. **Room map.** The gimbal takes 36 photos (3 tilt rows by 12 pan steps) and stitches a 360° panorama. Each panorama pixel corresponds to a pan and tilt angle, so every object found has a stored direction.
+2. **Recognition.** Our YOLO model detects objects at about 10 frames per second. CLIP checks each detection against the object name and common look-alikes, and drops confident mistakes. Personal items are matched by CLIP image embeddings.
+3. **Pointing.** The gimbal turns to the stored direction, then a proportional centring loop, as in the workshop tracker, keeps the object in the middle of the view.
+
+Full details: [docs/architecture.md](docs/architecture.md).
 
 ## Our model
 
-The generic YOLO is trained on eye-level internet photos and has no glasses, tissues or headphones class. Our camera sits low beside a bed, looking across a table, so we fine-tuned YOLO11n on our own photos.
+Generic detectors are trained on eye-level photos and have no class for glasses, tissues or headphones. Our camera sits low beside a bed and looks across a table, so we fine-tuned YOLO11n on photos taken through the gimbal camera itself.
 
-![Training photos with labels, taken through the gimbal camera](docs/training_labels.jpg)
+![Training photos with labels: glasses, tissues, water bottle, headphones](docs/training_labels.jpg)
 
-- **Data:** 192 photos through the gimbal camera: about 34 for each of water bottle, phone, glasses, tissues and headphones, plus 21 photos with none of them. Draft boxes came from YOLO11x and the open-vocabulary YOLOE, then we checked the labels in our review tool (`training/review.py`).
-- **Training:** 40 epochs, 640 px, on the Mac GPU, about 8 minutes (`training/run_all.sh`).
+- **Data.** 192 photos: about 34 each of water bottle, phone, glasses, tissues and headphones, plus 21 with none of them. Draft boxes came from YOLO11x and the open-vocabulary YOLOE model, and labels were checked by hand in `training/review.py`.
+- **Training.** 40 epochs at 640 px on the laptop GPU, about 8 minutes.
 
 | Test | Generic YOLO11n | Ours |
 |---|---|---|
-| Objects found, 37 held-out objects | 0% | **97%** |
+| Objects found, 37 objects in held-out photos | 0% | 97% |
 | Validation mAP50 | | 0.975 |
-| Photos with a false alarm, 21 empty areas of a new room scan | | v1: 13 → v2: **0** |
+| Photos with a false alarm, 21 empty areas in a new room scan | | 13 before, 0 after |
 
-The held-out photos come from the same session as the training photos, so the 97% is optimistic. The new scan is what found the real weakness: v1 saw "glasses" on faces and walls. Adding 21 empty photos as hard negatives fixed it.
+The held-out photos come from the same session as the training photos, so 97% is an optimistic figure. A fresh scan of the room exposed the real weakness: the first model reported glasses on faces and walls. Adding 21 photos of empty areas as hard negatives and retraining removed those false alarms.
 
-## Measured on the prototype
+## Measurements
 
 | | |
 |---|---|
-| Video, Pi to laptop | 13 fps |
-| Network delay (5 GHz hotspot) | ~10 ms |
-| Recognition per frame (YOLO + CLIP check) | ~24 ms |
-| Panorama alignment error after stitching | 0.1° (was 3.7° with plain placement) |
-| Automated tests | 72 passing |
+| Video from the Pi | 13 fps |
+| Network round trip on a 5 GHz link | about 10 ms |
+| Recognition per frame, YOLO and CLIP check | about 24 ms |
+| Panorama alignment error | 0.1° |
 
-**Limitation:** the network. On a 2.4 GHz hotspot the video lagged 1.5 to 2 s and pointing felt broken. A hospital would need its own link, or everything on one bedside device.
+**Limitation.** On a 2.4 GHz link the video lagged by 1.5 to 2 s and pointing became unusable. A hospital deployment needs a dedicated link, or all processing on one bedside device.
 
-**Next test:** `training/pointing_test.py` sends the gimbal to every object on the map 3 times, with empty places as controls. Pass mark: 90% found, under 3 s, within 5°. Not run yet.
+**Next test.** `training/pointing_test.py` sends the gimbal to every object on the map three times, with empty positions as controls. Pass criteria: at least 90% of objects found, in under 3 s, within 5° of centre.
 
-## Running it
+## Getting started
 
-**Pi** (Raspberry Pi 5 with the workshop gimbal, servos on `/dev/ttyUSB0`):
+**Raspberry Pi** (workshop gimbal, servos on `/dev/ttyUSB0`):
 
 ```bash
 pip install -r pi/requirements.txt
-python pi_server.py            # or: bash pi/install.sh --now  (systemd services + watchdog)
+python pi_server.py              # or install as a service: bash pi/install.sh --now
 ```
 
-**Mac:**
+**Laptop** (tested on an Apple silicon Mac):
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
-# set pi_host in config.yaml to the Pi's IP
-EYEREACH_ALLOW_DOWNLOAD=1 .venv/bin/python personal.py --download   # CLIP weights, ~600 MB
-curl -L -o face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+.venv/bin/python personal.py --download        # CLIP ViT-B/32 weights, about 600 MB
+curl -L -o face_landmarker.task \
+  https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+# set pi_host in config.yaml to the Pi's address
 .venv/bin/python server.py
 ```
 
-Open `http://localhost:8420/setup` to scan the room, confirm what was found, teach personal items, add phrases and test the gestures. The patient screen is `http://localhost:8420`. To train your own model, use `http://localhost:8420/train`. `best.pt` in this repo is our trained model; the app falls back to `yolo11n.pt` without it.
-
-Tests: `.venv/bin/python -m pytest tests/ -q`
-
-## Files
-
-| | |
+| URL | |
 |---|---|
-| `server.py` | Mac backend: web UI, WebSocket, live loop, scans, requests |
-| `recognition.py` | YOLO → per-class thresholds → tracking → CLIP check → personal items |
-| `room.py` | Panorama stitching (SIFT, bundle adjustment, seams, multi-band blending) and the object map |
-| `face_input.py` | Face gestures, baselines, quality gate |
-| `detector.py`, `verify.py`, `personal.py`, `discovery.py` | YOLO, CLIP check, CLIP personal items, YOLOE suggestions |
-| `pi_server.py`, `pi/` | Camera stream and smooth 50 Hz gimbal control on the Pi |
+| `localhost:8420/setup` | Caregiver setup: scan the room, confirm objects, teach personal items, add phrases, test gestures |
+| `localhost:8420` | Patient screen |
+| `localhost:8420/train` | Capture photos, label, review and train a new model |
+
+`best.pt` is our trained model. Without it the app falls back to the pretrained `yolo11n.pt`.
+
+Run the tests with `.venv/bin/python -m pytest tests/ -q`.
+
+## Repository
+
+| Path | Contents |
+|---|---|
+| `server.py` | Laptop backend: web UI, WebSocket, live recognition loop, scans, requests |
+| `recognition.py` | Detection pipeline: thresholds, tracking, CLIP check, personal items |
+| `room.py` | Panorama stitching and the object map |
+| `face_input.py` | Face gestures, baselines, image quality checks |
+| `detector.py`, `verify.py`, `personal.py`, `discovery.py` | YOLO, CLIP verification, CLIP personal items, YOLOE suggestions |
+| `pi_server.py`, `pi/` | Camera stream and gimbal control on the Pi |
 | `training/` | Capture, auto-label, review, train, evaluate |
 | `web/` | Patient screen, caregiver setup, training page |
+| `docs/` | Architecture and images |
 
 ## Credits
 
-Hardware: HKU AI Workshop YOLO Camera Tracker kit. Models: Ultralytics YOLO11 and YOLOE, OpenAI CLIP via open_clip, Google MediaPipe. Code was written with help from Claude (Anthropic).
+Hardware: HKU AI Workshop YOLO Camera Tracker kit. Models: Ultralytics YOLO11 and YOLOE, OpenAI CLIP through open_clip, Google MediaPipe Face Landmarker. Parts of the code were written with Claude (Anthropic).
 
-Licensed under AGPL-3.0, the same licence as Ultralytics YOLO.
+Licensed under [AGPL-3.0](LICENSE), matching Ultralytics YOLO.

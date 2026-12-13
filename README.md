@@ -6,7 +6,7 @@ The patient browses the things in their room with a small lip movement and choos
 
 Built in one day at the HKU AI Workshop (YOLO Camera Tracker), Shanghai, December 2026.
 
-![The setup: gimbal camera beside the patient, laptop screen, objects on the table](docs/hardware.jpg)
+![The gimbal camera beside the patient turns toward the table; the laptop shows the patient screen](docs/hardware.jpg)
 
 ## Why
 
@@ -19,6 +19,8 @@ Voice assistants need speech, eye-gaze boards need reliable eyes, and reading op
 ![Left: lips shifted to browse. Right: eyebrows up to choose.](docs/gestures.jpg)
 
 ![Patient screen after choosing: the camera points at the headphones while the request is spoken](docs/screen_request.jpg)
+
+![After the request: the headphones the camera pointed at, now on](docs/result.jpg)
 
 1. **Room map.** The gimbal takes 36 photos (3 tilt rows × 12 pan steps) and stitches a 360° panorama. Every pixel maps to a motor angle, so every object found has a saved direction.
 2. **Recognition.** Our fine-tuned YOLO finds the objects. CLIP checks each box and drops confident mistakes (it rejected a screwdriver YOLO had called a TV remote). CLIP also recognises the patient's own items from 3 to 5 photos, without retraining.
